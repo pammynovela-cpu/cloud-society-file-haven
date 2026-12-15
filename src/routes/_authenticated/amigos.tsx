@@ -18,6 +18,7 @@ type Friendship = {
   incoming: boolean;
   file_access_enabled: boolean;
 };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPCs are added by SQL migrations; generated Supabase types lag behind.
 const db = supabase as any;
 
 export const Route = createFileRoute("/_authenticated/amigos")({
