@@ -16,7 +16,7 @@ export interface StorageProvider {
   maxFileBytes: number;
   upload(path: string, file: File): Promise<void>;
   remove(paths: string[]): Promise<void>;
-  createSignedUrl(
+  createObjectUrl(
     path: string,
     options: { expiresInSeconds: number; downloadName?: string },
   ): Promise<string>;
