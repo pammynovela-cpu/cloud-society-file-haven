@@ -20,6 +20,8 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Formatting is handled separately; keep CI focused on code-quality errors.
+      "prettier/prettier": "off",
       "no-restricted-imports": [
         "error",
         {
