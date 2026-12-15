@@ -6,9 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
-    return { user: { id: data.user.id, email: data.user.email ?? "" } };
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) throw redirect({ to: "/auth" });
+      return { user: { id: data.user.id, email: data.user.email ?? "" } };
+    } catch (error) {
+      // Authentication/network failures must not escape into the root error page.
+      console.error("Falha ao validar a sessão; redirecionando para entrar:", error);
+      throw redirect({ to: "/auth" });
+    }
   },
   component: AuthenticatedLayout,
 });
