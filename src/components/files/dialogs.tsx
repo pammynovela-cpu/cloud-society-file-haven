@@ -57,6 +57,7 @@ export async function downloadItem(item: Item) {
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (error) {
     toast.error(messageOf(error));
   }
@@ -393,10 +394,17 @@ export function PreviewDialog({ item, onClose }: { item: Item; onClose: () => vo
     queryKey: ["file-url", item.id],
     queryFn: () => getFileUrl(item),
     enabled: kind !== null,
-    staleTime: 4 * 60 * 1000,
+    staleTime: 0,
     gcTime: 0,
     retry: false,
   });
+
+  useEffect(() => {
+    const objectUrl = url.data;
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url.data]);
 
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
