@@ -1,47 +1,56 @@
-name: Apply Cloud Society database migrations
+name: Prepare Cloud Society database migration SQL
 
 on:
   workflow_dispatch:
-    inputs:
-      confirm:
-        description: "Type APPLY to confirm applying pending database migrations"
-        required: true
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloud-society-database-migrations
+  group: cloud-society-migration-bundle
   cancel-in-progress: false
 
 jobs:
-  migrate:
-    if: ${{ inputs.confirm == 'APPLY' }}
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Verify migration connection is configured
-        env:
-          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+      - name: Build ordered SQL bundle
+        shell: bash
         run: |
-          if [ -z "$LOVABLE_DB_MIGRATION_URL" ]; then
-            echo "::error::Missing repository secret LOVABLE_DB_MIGRATION_URL. Add the migration connection string in GitHub Actions secrets; do not commit it."
+          set -euo pipefail
+          shopt -s nullglob
+          migrations=(drizzle/migrations/*.sql)
+          if [ "${#migrations[@]}" -eq 0 ]; then
+            echo "::error::No SQL migration files found."
             exit 1
           fi
 
-      - name: Apply pending Drizzle migrations
-        env:
-          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
-        run: bunx drizzle-kit migrate
+          output="cloud-society-migrations.sql"
+          {
+            echo "-- Cloud Society migration bundle"
+            echo "-- Prepared by GitHub Actions; this workflow DOES NOT execute SQL."
+            echo "-- Review the target database and every migration before running anything."
+            echo
+            for file in "${migrations[@]}"; do
+              echo "-- ============================================================"
+              echo "-- Source: $file"
+              echo "-- ============================================================"
+              cat "$file"
+              echo
+            done
+          } > "$output"
+
+          echo "Prepared $(printf '%s\n' "${migrations[@]}" | wc -l | tr -d ' ') migration files."
+          echo "Bundle size: $(wc -c < "$output") bytes."
+
+      - name: Upload SQL bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-society-migration-sql
+          path: cloud-society-migrations.sql
+          if-no-files-found: error
+          retention-days: 7
