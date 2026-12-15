@@ -2,26 +2,9 @@
   "version": "7",
   "dialect": "postgresql",
   "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1797334228413,
-      "tag": "0000_cloud_society_core",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797334277010,
-      "tag": "0001_trash_listing_and_policy_tuning",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797350000000,
-      "tag": "0002_restrict_storage_downloads",
-      "breakpoints": true
-    }
+    { "idx": 0, "version": "7", "when": 1797334228413, "tag": "0000_cloud_society_core", "breakpoints": true },
+    { "idx": 1, "version": "7", "when": 1797334277010, "tag": "0001_trash_listing_and_policy_tuning", "breakpoints": true },
+    { "idx": 2, "version": "7", "when": 1797350000000, "tag": "0002_restrict_storage_downloads", "breakpoints": true },
+    { "idx": 3, "version": "7", "when": 1797351000000, "tag": "0003_friend_authorized_view_download", "breakpoints": true }
   ]
 }
