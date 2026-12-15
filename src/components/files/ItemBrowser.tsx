@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
   Eye,
@@ -31,6 +31,7 @@ import {
 import { useCurrentUser } from "@/hooks/use-current-user";
 import {
   deleteForever,
+  getFileUrl,
   moveItem,
   renameItem,
   restoreItem,
@@ -63,6 +64,22 @@ type ActiveDialog = {
   type: "rename" | "move" | "share" | "preview" | "trash" | "delete";
   item: Item;
 } | null;
+
+function FileThumbnail({ item }: { item: Item }) {
+  const kind = previewKind(item);
+  const url = useQuery({
+    queryKey: ["file-thumbnail", item.id],
+    queryFn: () => getFileUrl(item),
+    enabled: item.kind === "file" && kind === "image",
+    staleTime: 4 * 60 * 1000,
+    retry: false,
+  });
+
+  if (item.kind === "file" && kind === "image" && url.data) {
+    return <img src={url.data} alt={item.name} loading="lazy" className="h-full w-full rounded-xl object-cover" />;
+  }
+  return <ItemIcon item={item} className="size-9" />;
+}
 
 function ItemIcon({ item, className }: { item: Item; className?: string }) {
   if (item.kind === "folder") return <Folder className={cn("text-gold", className)} />;
@@ -284,8 +301,8 @@ export function ItemBrowser({
                     variant === "trash" ? "cursor-default" : "cursor-pointer",
                   )}
                 >
-                  <span className="grid h-24 place-items-center rounded-xl bg-secondary">
-                    <ItemIcon item={row.item} className="size-9" />
+                  <span className="grid h-24 place-items-center overflow-hidden rounded-xl bg-secondary">
+                    <FileThumbnail item={row.item} />
                   </span>
                   <span className="mt-3 flex min-w-0 items-center gap-1.5 pr-8">
                     <span className="truncate text-sm font-medium text-foreground">{row.item.name}</span>
