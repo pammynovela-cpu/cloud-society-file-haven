@@ -162,6 +162,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/recentes'
+    | '/amigos'
   id:
     | '__root__'
     | '/'
@@ -270,7 +271,14 @@ declare module '@tanstack/react-router' {
       fullPath: '/recentes'
       preLoaderRoute: typeof AuthenticatedRecentesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
+    },
+    '/_authenticated/amigos': {
+      id: '/_authenticated/amigos'
+      path: '/amigos'
+      fullPath: '/amigos'
+      preLoaderRoute: typeof AuthenticatedAmigosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    },
   }
 }
 
