@@ -174,7 +174,7 @@ create policy "Items: update own only" on public.items for update to authenticat
 create or replace function public.share_item_with_friend(_item uuid, _friend_id uuid)
 returns void
 language plpgsql security definer set search_path = public as $$
-declare _friend_email text;
+declare _friend_email text; _owner_email text;
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta.'; end if;
   if not exists (select 1 from public.items where id = _item and owner_id = auth.uid() and trashed_at is null) then
@@ -188,9 +188,10 @@ begin
   if not exists (select 1 from public.friend_file_access where owner_id = auth.uid() and friend_id = _friend_id and enabled) then
     raise exception 'Ative a autorização SIM no perfil da pessoa antes de compartilhar.'; end if;
   select lower(email) into _friend_email from auth.users where id = _friend_id;
-  if _friend_email is null then raise exception 'Não foi possível localizar a conta da pessoa.'; end if;
-  insert into public.shares (item_id, owner_id, shared_with_email, permission)
-    values (_item, auth.uid(), _friend_email, 'view')
+  select lower(email) into _owner_email from auth.users where id = auth.uid();
+  if _friend_email is null or _owner_email is null then raise exception 'Não foi possível localizar as contas envolvidas.'; end if;
+  insert into public.shares (item_id, owner_id, owner_email, shared_with_email, permission)
+    values (_item, auth.uid(), _owner_email, _friend_email, 'view')
   on conflict (item_id, shared_with_email) do update set permission = 'view';
 end $$;
 
