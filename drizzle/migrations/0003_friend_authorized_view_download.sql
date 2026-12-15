@@ -168,3 +168,41 @@ drop policy if exists "Items: update own or shared for edit" on public.items;
 create policy "Items: update own only" on public.items for update to authenticated
   using (owner_id = (select auth.uid()))
   with check (owner_id = (select auth.uid()));
+
+
+-- Share a specific item with an accepted friend without asking for or displaying an email.
+create or replace function public.share_item_with_friend(_item uuid, _friend_id uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare _friend_email text;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta.'; end if;
+  if not exists (select 1 from public.items where id = _item and owner_id = auth.uid() and trashed_at is null) then
+    raise exception 'Somente o proprietário pode compartilhar este item.'; end if;
+  if not exists (
+    select 1 from public.friendships
+    where status = 'accepted'
+      and ((requester_id = auth.uid() and addressee_id = _friend_id)
+        or (requester_id = _friend_id and addressee_id = auth.uid()))
+  ) then raise exception 'Você só pode compartilhar com uma pessoa amiga.'; end if;
+  if not exists (select 1 from public.friend_file_access where owner_id = auth.uid() and friend_id = _friend_id and enabled) then
+    raise exception 'Ative a autorização SIM no perfil da pessoa antes de compartilhar.'; end if;
+  select lower(email) into _friend_email from auth.users where id = _friend_id;
+  if _friend_email is null then raise exception 'Não foi possível localizar a conta da pessoa.'; end if;
+  insert into public.shares (item_id, owner_id, shared_with_email, permission)
+    values (_item, auth.uid(), _friend_email, 'view')
+  on conflict (item_id, shared_with_email) do update set permission = 'view';
+end $$;
+
+create or replace function public.list_item_friend_shares(_item uuid)
+returns table (share_id uuid, friend_id uuid, username text, display_name text)
+language sql stable security definer set search_path = public as $$
+  select s.id, u.id, p.username, p.display_name
+  from public.shares s
+  join auth.users u on lower(u.email) = lower(s.shared_with_email)
+  join public.profiles p on p.id = u.id
+  where s.item_id = _item and s.owner_id = auth.uid()
+  order by p.username
+$$;
+revoke execute on function public.share_item_with_friend(uuid, uuid), public.list_item_friend_shares(uuid) from public, anon;
+grant execute on function public.share_item_with_friend(uuid, uuid), public.list_item_friend_shares(uuid) to authenticated, service_role;
