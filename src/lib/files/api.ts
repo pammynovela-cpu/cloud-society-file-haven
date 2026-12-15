@@ -303,7 +303,7 @@ export async function uploadFile(file: File, parentId: string | null, userId: st
 
 export async function getFileUrl(item: Pick<Item, "storage_path" | "name">, download = false) {
   if (!item.storage_path) throw new Error("Este item não possui um arquivo.");
-  return storage.createSignedUrl(item.storage_path, {
+  return storage.createObjectUrl(item.storage_path, {
     expiresInSeconds: 30,
     ...(download ? { downloadName: item.name } : {}),
   });
