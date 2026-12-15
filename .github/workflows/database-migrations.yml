@@ -1,4 +1,4 @@
-name: Prepare Cloud Society database migration SQL
+name: Prepare Cloud Society pending security migrations
 
 on:
   workflow_dispatch:
@@ -18,39 +18,120 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build ordered SQL bundle
+      - name: Build pending security SQL bundle
         shell: bash
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          migrations=(drizzle/migrations/*.sql)
-          if [ "${#migrations[@]}" -eq 0 ]; then
-            echo "::error::No SQL migration files found."
-            exit 1
-          fi
 
-          output="cloud-society-migrations.sql"
+          migrations=(
+            "drizzle/migrations/0002_restrict_storage_downloads.sql"
+            "drizzle/migrations/0003_friend_authorized_view_download.sql"
+            "drizzle/migrations/0004_enforce_private_storage_reads.sql"
+            "drizzle/migrations/0005_revoke_friend_shares_on_no.sql"
+          )
+
+          for file in "${migrations[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing migration: $file"
+              exit 1
+            fi
+          done
+
+          output="cloud-society-pending-security-migrations.sql"
           {
-            echo "-- Cloud Society migration bundle"
-            echo "-- Prepared by GitHub Actions; this workflow DOES NOT execute SQL."
-            echo "-- Review the target database and every migration before running anything."
+            echo "-- Cloud Society: pending security migrations only (0002-0005)."
+            echo "-- This script targets the Lovable Cloud database whose migration history"
+            echo "-- currently contains ONLY 0000 and 0001. It does not connect to or execute SQL."
+            echo "-- Run the complete file in the Cloud Society Lovable SQL Editor."
+            echo "-- All DDL and Drizzle journal updates are enclosed in one transaction."
+            echo
+            echo "BEGIN;"
+            echo
+            cat <<'SQL'
+          DO $preflight$
+          BEGIN
+            IF to_regclass('drizzle.__drizzle_migrations') IS NULL THEN
+              RAISE EXCEPTION 'Drizzle migration journal not found; stopping without changes.';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM drizzle.__drizzle_migrations
+              WHERE created_at = 1797334228413
+                AND hash = 'f334e0aee4beb8850ffba9af3519512d5d1334d2b067f89991af90d8c97c96f1'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM drizzle.__drizzle_migrations
+              WHERE created_at = 1797334277010
+                AND hash = '0c5e9ff241ab82bf0cc1133edf6744b10927b58907c91984775854fdeccfa533'
+            ) THEN
+              RAISE EXCEPTION 'Unexpected migration history: expected Cloud Society migrations 0000 and 0001.';
+            END IF;
+
+            IF EXISTS (
+              SELECT 1 FROM drizzle.__drizzle_migrations
+              WHERE created_at IN (1797350000000, 1797351000000, 1797360000000, 1797361000000)
+            ) THEN
+              RAISE EXCEPTION 'At least one security migration is already recorded. Do not replay this bundle.';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname = 'storage'
+                AND tablename = 'objects'
+                AND policyname = 'Files: read own or shared'
+            ) THEN
+              RAISE EXCEPTION 'Expected existing storage policy was not found; stopping.';
+            END IF;
+          END
+          $preflight$;
+          SQL
             echo
             for file in "${migrations[@]}"; do
+              case "$file" in
+                *0002_*) created_at=1797350000000 ;;
+                *0003_*) created_at=1797351000000 ;;
+                *0004_*) created_at=1797360000000 ;;
+                *0005_*) created_at=1797361000000 ;;
+                *) echo "::error::Unexpected migration path: $file"; exit 1 ;;
+              esac
+              hash="$(sha256sum "$file" | awk '{print $1}')"
               echo "-- ============================================================"
               echo "-- Source: $file"
               echo "-- ============================================================"
               cat "$file"
               echo
+              printf "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('%s', %s);\n\n" "$hash" "$created_at"
             done
+            cat <<'SQL'
+          DO $postflight$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname = 'storage'
+                AND tablename = 'objects'
+                AND policyname = 'Files: enforce owner or authorized recipient'
+                AND permissive = 'RESTRICTIVE'
+            ) THEN
+              RAISE EXCEPTION 'Post-check failed: restrictive private-storage policy is missing.';
+            END IF;
+
+            IF to_regclass('public.friendships') IS NULL
+               OR to_regclass('public.friend_file_access') IS NULL THEN
+              RAISE EXCEPTION 'Post-check failed: friend authorization tables are missing.';
+            END IF;
+          END
+          $postflight$;
+          SQL
+            echo
+            echo "COMMIT;"
           } > "$output"
 
-          echo "Prepared $(printf '%s\n' "${migrations[@]}" | wc -l | tr -d ' ') migration files."
+          echo "Prepared ${#migrations[@]} pending migrations."
           echo "Bundle size: $(wc -c < "$output") bytes."
 
-      - name: Upload SQL bundle
+      - name: Upload pending SQL bundle
         uses: actions/upload-artifact@v4
         with:
-          name: cloud-society-migration-sql
-          path: cloud-society-migrations.sql
+          name: cloud-society-pending-security-migrations
+          path: cloud-society-pending-security-migrations.sql
           if-no-files-found: error
           retention-days: 7
