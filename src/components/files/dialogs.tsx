@@ -32,16 +32,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCurrentUser } from "@/hooks/use-current-user";
 import {
-  addShare,
   getFileUrl,
   listOwnFolders,
-  listShares,
   revokeShare,
-  updateSharePermission,
   type Item,
-  type Permission,
 } from "@/lib/files/api";
 import { formatBytes, previewKind } from "@/lib/files/format";
 import { validateFileName, validateItemName } from "@/lib/files/validation";
@@ -289,88 +284,50 @@ export function MoveDialog({
 
 // ---------- Share ----------
 
-const emailSchema = z.string().trim().toLowerCase().email().max(255);
-
-const PERMISSION_LABEL: Record<Permission, string> = {
-  view: "Pode visualizar",
-  edit: "Pode editar",
-};
-
-function PermissionSelect({
-  value,
-  onChange,
-  label,
-}: {
-  value: Permission;
-  onChange: (value: Permission) => void;
-  label: string;
-}) {
-  return (
-    <Select value={value} onValueChange={(next) => onChange(next === "edit" ? "edit" : "view")}>
-      <SelectTrigger aria-label={label} className="w-40 shrink-0">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="view">{PERMISSION_LABEL.view}</SelectItem>
-        <SelectItem value="edit">{PERMISSION_LABEL.edit}</SelectItem>
-      </SelectContent>
-    </Select>
-  );
-}
+type FriendShare = { share_id: string; friend_id: string; username: string | null; display_name: string | null };
+type FriendOption = { friend_id: string; username: string | null; display_name: string | null; friendship_status: string; file_access_enabled: boolean };
+const db = supabase as any;
 
 export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void }) {
-  const user = useCurrentUser();
   const queryClient = useQueryClient();
-  const [email, setEmail] = useState("");
-  const [permission, setPermission] = useState<Permission>("view");
-  const [error, setError] = useState<string | null>(null);
-  const shares = useQuery({ queryKey: ["shares", "item", item.id], queryFn: () => listShares(item.id) });
-
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["shares"] });
-  const onError = (cause: unknown) => toast.error(messageOf(cause));
-
-  const add = useMutation({
-    mutationFn: (input: { email: string; permission: Permission }) =>
-      addShare(item.id, input.email, input.permission),
-    onSuccess: () => {
-      setEmail("");
-      toast.success("Compartilhamento criado.");
-      void refresh();
+  const [friendId, setFriendId] = useState("");
+  const friendships = useQuery({
+    queryKey: ["friendships", "share-dialog"],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("my_friendships");
+      if (error) throw error;
+      return (data ?? []) as FriendOption[];
     },
-    onError,
   });
-  const change = useMutation({
-    mutationFn: (input: { id: string; permission: Permission }) =>
-      updateSharePermission(input.id, input.permission),
-    onSuccess: () => {
-      toast.success("Permissão atualizada.");
-      void refresh();
+  const shares = useQuery({
+    queryKey: ["shares", "item", item.id],
+    queryFn: async () => {
+      const { data, error } = await db.rpc("list_item_friend_shares", { _item: item.id });
+      if (error) throw error;
+      return (data ?? []) as FriendShare[];
     },
-    onError,
+  });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["shares", "item", item.id] });
+    void queryClient.invalidateQueries({ queryKey: ["items"] });
+  };
+  const share = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await db.rpc("share_item_with_friend", { _item: item.id, _friend_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => { setFriendId(""); toast.success("Arquivo compartilhado somente para visualizar e baixar."); refresh(); },
+    onError: (error: unknown) => toast.error(messageOf(error)),
   });
   const revoke = useMutation({
     mutationFn: revokeShare,
-    onSuccess: () => {
-      toast.success("Compartilhamento revogado.");
-      void refresh();
-    },
-    onError,
+    onSuccess: () => { toast.success("Compartilhamento revogado."); refresh(); },
+    onError: (error: unknown) => toast.error(messageOf(error)),
   });
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    const parsed = emailSchema.safeParse(email);
-    if (!parsed.success) {
-      setError("Informe um e-mail válido.");
-      return;
-    }
-    if (parsed.data === user.email.toLowerCase()) {
-      setError("Você não pode compartilhar com o seu próprio e-mail.");
-      return;
-    }
-    setError(null);
-    add.mutate({ email: parsed.data, permission });
-  }
+  const eligible = (friendships.data ?? []).filter((f) => f.friendship_status === "accepted" && f.file_access_enabled);
+  const sharedIds = new Set((shares.data ?? []).map((s) => s.friend_id));
+  const available = eligible.filter((f) => !sharedIds.has(f.friend_id));
 
   return (
     <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
@@ -378,67 +335,41 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void
         <DialogHeader>
           <DialogTitle>Compartilhar “{item.name}”</DialogTitle>
           <DialogDescription>
-            Somente pessoas com conta no Cloud Society usando o e-mail informado terão acesso.
-            {item.kind === "folder" ? " O acesso vale para todo o conteúdo da pasta." : ""} Com
-            permissão de edição a pessoa pode renomear os itens.
+            Escolha uma amizade que já autorizou o acesso com SIM. A pessoa poderá somente visualizar e baixar.
+            {item.kind === "folder" ? " A autorização vale para o conteúdo desta pasta." : ""}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-          <Label htmlFor="share-email">E-mail da pessoa</Label>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="share-friend">Amigo autorizado</Label>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              id="share-email"
-              type="email"
-              value={email}
-              maxLength={255}
-              autoComplete="off"
-              placeholder="nome@exemplo.com"
-              aria-invalid={error ? true : undefined}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setError(null);
-              }}
-            />
-            <PermissionSelect value={permission} onChange={setPermission} label="Permissão" />
-            <Button type="submit" disabled={add.isPending} className="shrink-0">
-              {add.isPending ? <Loader2 className="animate-spin" /> : null}
+            <Select value={friendId} onValueChange={setFriendId}>
+              <SelectTrigger id="share-friend"><SelectValue placeholder="Escolha um amigo" /></SelectTrigger>
+              <SelectContent>
+                {available.map((f) => <SelectItem key={f.friend_id} value={f.friend_id}>@{f.username ?? f.display_name ?? "usuário"}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Button type="button" disabled={!friendId || share.isPending} onClick={() => share.mutate(friendId)} className="shrink-0">
+              {share.isPending ? <Loader2 className="animate-spin" /> : null}
               Compartilhar
             </Button>
           </div>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        </form>
+          {friendships.isError ? <p className="text-sm text-destructive">{messageOf(friendships.error)}</p> : null}
+          {!friendships.isPending && eligible.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum amigo autorizou o acesso ainda. Peça que a pessoa marque SIM na página Amigos.</p> : null}
+        </div>
 
         <div>
           <h3 className="mb-2 font-sans text-sm font-semibold text-foreground">Pessoas com acesso</h3>
-          {shares.isPending ? (
-            <Skeleton className="h-12 w-full" />
-          ) : shares.isError ? (
+          {shares.isPending ? <Skeleton className="h-12 w-full" /> : shares.isError ? (
             <p className="text-sm text-destructive">{messageOf(shares.error)}</p>
           ) : shares.data.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
-              Este item ainda não foi compartilhado com ninguém.
-            </p>
+            <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">Este item ainda não foi compartilhado com ninguém.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
-              {shares.data.map((share) => (
-                <li
-                  key={share.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-2"
-                >
-                  <span className="truncate text-sm">{share.shared_with_email}</span>
-                  <PermissionSelect
-                    value={share.permission === "edit" ? "edit" : "view"}
-                    onChange={(next) => change.mutate({ id: share.id, permission: next })}
-                    label={`Permissão de ${share.shared_with_email}`}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Revogar acesso de ${share.shared_with_email}`}
-                    disabled={revoke.isPending}
-                    onClick={() => revoke.mutate(share.id)}
-                  >
+              {shares.data.map((entry) => (
+                <li key={entry.share_id} className="flex items-center justify-between gap-2 px-3 py-2">
+                  <span className="truncate text-sm">@{entry.username ?? entry.display_name ?? "usuário"}</span>
+                  <Button variant="ghost" size="icon" aria-label={`Revogar acesso de @${entry.username ?? "usuário"}`} disabled={revoke.isPending} onClick={() => revoke.mutate(entry.share_id)}>
                     <X />
                   </Button>
                 </li>
