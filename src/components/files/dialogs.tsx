@@ -40,6 +40,8 @@ import {
 } from "@/lib/files/api";
 import { formatBytes, previewKind } from "@/lib/files/format";
 import { validateFileName, validateItemName } from "@/lib/files/validation";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { supabase } from "@/integrations/supabase/client";
 
 function messageOf(error: unknown) {
   return error instanceof Error ? error.message : "Ocorreu um erro inesperado.";
