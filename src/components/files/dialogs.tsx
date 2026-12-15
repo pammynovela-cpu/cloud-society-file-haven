@@ -288,6 +288,7 @@ export function MoveDialog({
 
 type FriendShare = { share_id: string; friend_id: string; username: string | null; display_name: string | null };
 type FriendOption = { friend_id: string; username: string | null; display_name: string | null; friendship_status: string; file_access_enabled: boolean };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPCs are added by SQL migrations; generated Supabase types lag behind.
 const db = supabase as any;
 
 export function ShareDialog({ item, onClose }: { item: Item; onClose: () => void }) {
