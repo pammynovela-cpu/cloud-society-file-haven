@@ -21,6 +21,7 @@ import { Route as AuthenticatedMeuEspacoRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRecentesRouteImport } from './routes/_authenticated/recentes'
+import { Route as AuthenticatedAmigosRouteImport } from './routes/_authenticated/amigos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -78,6 +79,11 @@ const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAmigosRoute = AuthenticatedAmigosRouteImport.update({
+  id: '/amigos',
+  path: '/amigos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedRecentesRoute = AuthenticatedRecentesRouteImport.update({
   id: '/recentes',
   path: '/recentes',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/recentes': typeof AuthenticatedRecentesRoute
+  '/amigos': typeof AuthenticatedAmigosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/recentes': typeof AuthenticatedRecentesRoute
+  '/amigos': typeof AuthenticatedAmigosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/recentes': typeof AuthenticatedRecentesRoute
+  '/_authenticated/amigos': typeof AuthenticatedAmigosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/recentes'
+    | '/amigos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -273,6 +283,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRecentesRoute: typeof AuthenticatedRecentesRoute
+  AuthenticatedAmigosRoute: typeof AuthenticatedAmigosRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -284,6 +295,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRecentesRoute: AuthenticatedRecentesRoute,
+  AuthenticatedAmigosRoute: AuthenticatedAmigosRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
