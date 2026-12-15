@@ -12,6 +12,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { updateProfile } from "@/lib/files/api";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- username column is introduced by a SQL migration.
 const db = supabase as any;
 export const Route = createFileRoute("/_authenticated/perfil")({
   head: () => ({ meta: [{ title: "Perfil | Cloud Society" }, { name: "description", content: "Seus dados de conta no Cloud Society." }] }),
@@ -29,6 +30,7 @@ function ProfilePage() {
   useEffect(() => {
     if (profile.data) {
       setName(profile.data.display_name);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- username column is introduced by a SQL migration.
       setUsername((profile.data as any).username ?? "");
     }
   }, [profile.data]);
