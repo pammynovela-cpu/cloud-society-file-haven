@@ -24,18 +24,14 @@ export const cloudStorageProvider: StorageProvider = {
     }
   },
 
-  async createSignedUrl(path, options) {
-    const { data, error } = await supabase.storage
-      .from(BUCKET)
-      .createSignedUrl(
-        path,
-        options.expiresInSeconds,
-        options.downloadName ? { download: options.downloadName } : undefined,
-      );
-    if (error || !data?.signedUrl) {
+  async createSignedUrl(path, _options) {
+    // Fetch through the authenticated Storage API so RLS is checked on every request.
+    // Do not mint bearer signed URLs: they remain usable until expiry after revocation.
+    const { data, error } = await supabase.storage.from(BUCKET).download(path);
+    if (error || !data) {
       throw new Error("Não foi possível abrir este arquivo. Verifique se você ainda tem acesso.");
     }
-    return data.signedUrl;
+    return URL.createObjectURL(data);
   },
 
   // This provider does not expose total capacity to the app, so nothing is reported.
