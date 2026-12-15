@@ -24,7 +24,7 @@ export const cloudStorageProvider: StorageProvider = {
     }
   },
 
-  async createSignedUrl(path, _options) {
+  async createObjectUrl(path, _options) {
     // Fetch through the authenticated Storage API so RLS is checked on every request.
     // Do not mint bearer signed URLs: they remain usable until expiry after revocation.
     const { data, error } = await supabase.storage.from(BUCKET).download(path);
