@@ -9,13 +9,13 @@ BEGIN
     RAISE EXCEPTION 'Drizzle migration journal not found; no changes were made.';
   END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797334228413)
-     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797334277010)
-     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797350000000)
-     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797351000000)
-     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797360000000)
-     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797361000000)
-     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797418622907) THEN
+  IF NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797334228413 AND hash = 'f334e0aee4beb8850ffba9af3519512d5d1334d2b067f89991af90d8c97c96f1')
+     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797334277010 AND hash = '0c5e9ff241ab82bf0cc1133edf6744b10927b58907c91984775854fdeccfa533')
+     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797350000000 AND hash = '1f80ab414bbdd657b5eb53283acc92c89bb3611262b9f285b38f8e2ec3b889d4')
+     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797351000000 AND hash = 'e644935e772127e70d8953e32c44a40858a1405ed55b11019caaf9f5dfd322d9')
+     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797360000000 AND hash = '2c64184f7f9902e4280cab1c783e27bf2e7ee9aefa9490e0e51e2576f1ae17ff')
+     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797361000000 AND hash = 'b429a54eef8ffacc765a7535c6a5e91f534fbb6f5bdb3aa9c2161831e63a8890')
+     OR NOT EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at = 1797418622907 AND hash = '8880137350b26656fe77cc578442f007649f6f102d2d44dad5686e470e2b306a') THEN
     RAISE EXCEPTION 'Migrations 0000-0006 are not all present; no changes were made.';
   END IF;
 
