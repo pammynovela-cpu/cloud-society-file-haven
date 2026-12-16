@@ -15,6 +15,9 @@ import { getUsage, updateProfile, type SortKey, type ViewMode } from "@/lib/file
 import { formatBytes } from "@/lib/files/format";
 import { storage } from "@/lib/storage";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- username column is introduced by a SQL migration.
+const db = supabase as any;
+
 export const Route = createFileRoute("/_authenticated/configuracoes")({
   head: () => ({
     meta: [
@@ -55,7 +58,7 @@ function SettingsPage() {
       return;
     }
     void supabase.storage.from("files").createSignedUrl(avatarPath, 3600).then(({ data, error }) => {
-      if (active) setAvatarUrl(error ? null : data.signedUrl);
+      if (active) setAvatarUrl(error ? null : data?.signedUrl ?? null);
     });
     return () => { active = false; };
   }, [avatarPath, user.id]);
@@ -75,7 +78,7 @@ function SettingsPage() {
       if (clean && !/^[a-zA-Z0-9_]{3,24}$/.test(clean)) {
         throw new Error("Use de 3 a 24 letras, números ou _ no nome de usuário.");
       }
-      const { error } = await (supabase as any).from("profiles")
+      const { error } = await db.from("profiles")
         .update({ display_name: name.trim().slice(0, 80), username: clean || null })
         .eq("id", user.id);
       if (error?.code === "23505") throw new Error("Esse nome de usuário já está em uso.");
