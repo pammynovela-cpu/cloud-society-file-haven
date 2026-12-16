@@ -18,7 +18,7 @@ const EXTENSION_KIND: Record<string, CoverKind> = {
   txt: "text", md: "text", json: "text", xml: "text", html: "text", css: "text", js: "text", ts: "text",
 };
 
-type CoverItem = { kind: string; name: string; mime_type: string | null; size_bytes: number; storage_path: string | null };
+type CoverItem = { owner_id: string; kind: string; name: string; mime_type: string | null; size_bytes: number; storage_path: string | null };
 
 export function coverKind(item: Pick<CoverItem, "kind" | "name" | "mime_type">): CoverKind {
   if (item.kind === "folder") return "folder";
@@ -159,14 +159,14 @@ function videoCover(file: Blob): Promise<Blob> {
   });
 }
 
-async function build(source: "image" | "pdf" | "video", path: string): Promise<string> {
+async function build(source: "image" | "pdf" | "video", path: string, cacheKey: string): Promise<string> {
   const file = await storage.download(path);
   let cover: Blob;
   if (source === "image") cover = await imageCover(file);
   else if (source === "video") cover = await videoCover(file);
   else cover = await (await import("./pdf-cover")).pdfCover(file, EDGE);
   const url = URL.createObjectURL(cover);
-  cache.set(path, url);
+  cache.set(cacheKey, url);
   return url;
 }
 
@@ -175,11 +175,12 @@ export async function loadCover(item: CoverItem): Promise<string | null> {
   const source = coverSource(item);
   const path = item.storage_path;
   if (!source || !path) return null;
-  const ready = cache.get(path);
+  const cacheKey = `${item.owner_id}:${path}`;
+  const ready = cache.get(cacheKey);
   if (ready) return ready;
-  const running = pending.get(path);
+  const running = pending.get(cacheKey);
   if (running) return running;
-  const job = withSlot(() => build(source, path)).finally(() => pending.delete(path));
-  pending.set(path, job);
+  const job = withSlot(() => build(source, path, cacheKey)).finally(() => pending.delete(cacheKey));
+  pending.set(cacheKey, job);
   return job;
 }
