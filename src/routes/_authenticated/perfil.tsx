@@ -152,9 +152,11 @@ function ProfilePage() {
               <h2 className="text-2xl font-bold text-foreground">{profile.data?.display_name || user.user_metadata?.display_name || "Seu perfil"}</h2>
               <p className="text-muted-foreground">@{(profile.data as any)?.username || "usuario"}</p>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2 text-sm text-muted-foreground">
-              <span className="rounded-full bg-muted px-3 py-1">Cloud Society</span>
-              <span className="rounded-full bg-muted px-3 py-1">{acceptedCountPlaceholder}</span>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <span className="text-sm text-muted-foreground">{acceptedCountPlaceholder}</span>
+              <Button asChild size="sm" variant="outline" className="rounded-full">
+                <a href="#file-access"><ShieldCheck className="mr-2 size-4" />Gerenciar acesso aos arquivos</a>
+              </Button>
             </div>
           </div>
         </section>
@@ -176,7 +178,7 @@ function ProfilePage() {
           {person.data?.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nenhuma pessoa encontrada com esse nome de usuário.</p> : null}
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-5">
+        <section id="file-access" className="scroll-mt-6 rounded-2xl border border-border bg-card p-5">
           <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5" /> Acesso aos meus arquivos</h2>
           <p className="mb-4 text-sm text-muted-foreground">Escolha pessoa por pessoa. Somente amigos aceitos aparecem aqui. Autorizar permite visualizar e baixar os itens que você compartilhar com essa pessoa; não permite editar, mover ou excluir.</p>
           {friends.isPending ? <Loader2 className="animate-spin" /> : accepted.length === 0 ? <p className="text-sm text-muted-foreground">Você ainda não tem amigos. Adicione alguém acima para poder autorizar o acesso.</p> : accepted.map((f) => <div key={f.friend_id} className="flex flex-col gap-3 border-t border-border py-3 sm:flex-row sm:items-center sm:justify-between">
