@@ -1,13 +1,18 @@
 import { toast } from "sonner";
 import { lovable } from "@/integrations/lovable";
+import { describeAuthError } from "@/lib/auth-errors";
 
 // Colors follow Google's light-theme branding rules, not the app palette.
 export function GoogleButton() {
   async function handleClick() {
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/auth`,
-    });
-    if (result.error) toast.error("Não foi possível entrar com o Google. Tente novamente.");
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: `${window.location.origin}/auth`,
+      });
+      if (result.error) toast.error(describeAuthError(result.error, "google"));
+    } catch (failure) {
+      toast.error(describeAuthError(failure, "google"));
+    }
   }
   return (
     <button

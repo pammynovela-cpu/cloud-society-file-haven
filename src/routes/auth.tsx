@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSessionState } from "@/hooks/use-session-user";
 import { supabase } from "@/integrations/supabase/client";
+import { describeAuthError } from "@/lib/auth-errors";
 
 type Mode = "entrar" | "criar" | "recuperar";
 
@@ -74,13 +75,7 @@ function AuthPage() {
     try {
       if (modo === "entrar") {
         const { error: failure } = await supabase.auth.signInWithPassword({ email: parsed.data, password });
-        if (failure) {
-          setError(
-            failure.message.includes("not confirmed")
-              ? "Confirme seu e-mail antes de entrar."
-              : "E-mail ou senha incorretos.",
-          );
-        }
+        if (failure) setError(describeAuthError(failure, "entrar"));
       } else if (modo === "criar") {
         const { data, error: failure } = await supabase.auth.signUp({
           email: parsed.data,
@@ -90,15 +85,19 @@ function AuthPage() {
             data: { display_name: name.trim().slice(0, 80) },
           },
         });
-        if (failure) setError("Não foi possível criar a conta. Verifique os dados e tente novamente.");
+        if (failure) setError(describeAuthError(failure, "criar"));
         else if (!data.session) setNotice("Quase lá! Enviamos um link de confirmação para o seu e-mail.");
       } else {
         const { error: failure } = await supabase.auth.resetPasswordForEmail(parsed.data, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
-        if (failure) setError("Não foi possível enviar o link. Tente novamente em instantes.");
+        if (failure) setError(describeAuthError(failure, "recuperar"));
         else setNotice("Se existir uma conta com esse e-mail, você receberá um link para redefinir a senha.");
       }
+    } catch (failure) {
+      // The login client can throw before any request is made (e.g. missing configuration).
+      console.error("Falha no login:", failure instanceof Error ? failure.message : "erro desconhecido");
+      setError(describeAuthError(failure, modo));
     } finally {
       setPending(false);
     }

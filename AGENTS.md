@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Environment file
+- Keep `.env` tracked in git (force-added; it holds only the publishable backend URL, project id and publishable key). Why: the published build reads `VITE_*` values from the repo; without the file the browser cannot create the auth client and nobody can sign in. Never put private keys in it.
