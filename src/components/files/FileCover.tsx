@@ -52,12 +52,14 @@ export function FileCover({ item, size }: { item: Item; size: "card" | "row" }) 
   const [ref, seen] = useSeen<HTMLSpanElement>();
   const [broken, setBroken] = useState(false);
   const cover = useQuery({
-    queryKey: ["file-cover", item.storage_path],
+    queryKey: ["file-cover", item.owner_id, item.storage_path],
     queryFn: () => loadCover(item),
     enabled: seen && source !== null,
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: false,
+    // Do not cache a transient storage failure forever: covers can recover after a
+    // temporary network/session issue. Keep previews scoped to the file owner as well.
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    retry: 2,
   });
 
   const look = LOOK[kind];
