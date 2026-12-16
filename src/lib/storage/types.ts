@@ -16,6 +16,8 @@ export interface StorageProvider {
   maxFileBytes: number;
   upload(path: string, file: File): Promise<void>;
   remove(paths: string[]): Promise<void>;
+  /** Reads the file through the signed-in user's own access; never mints a shareable link. */
+  download(path: string): Promise<Blob>;
   createObjectUrl(
     path: string,
     options: { expiresInSeconds: number; downloadName?: string },

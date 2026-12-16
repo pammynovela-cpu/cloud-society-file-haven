@@ -1,15 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
   Eye,
-  File,
-  FileAudio,
-  FileImage,
-  FileText,
-  FileVideo,
-  Folder,
   FolderInput,
   FolderOpen,
   MoreVertical,
@@ -31,7 +25,6 @@ import {
 import { useCurrentUser } from "@/hooks/use-current-user";
 import {
   deleteForever,
-  getFileUrl,
   moveItem,
   renameItem,
   restoreItem,
@@ -41,8 +34,9 @@ import {
   type Permission,
   type ViewMode,
 } from "@/lib/files/api";
-import { formatBytes, formatDate, previewKind } from "@/lib/files/format";
+import { formatBytes, formatDate } from "@/lib/files/format";
 import { cn } from "@/lib/utils";
+import { FileCover } from "./FileCover";
 import {
   ConfirmDialog,
   MoveDialog,
@@ -64,30 +58,6 @@ type ActiveDialog = {
   type: "rename" | "move" | "share" | "preview" | "trash" | "delete";
   item: Item;
 } | null;
-
-function FileThumbnail({ item }: { item: Item }) {
-  const kind = previewKind(item);
-  const url = useQuery({
-    queryKey: ["file-thumbnail", item.id],
-    queryFn: () => getFileUrl(item),
-    enabled: item.kind === "file" && kind === "image",
-    staleTime: 4 * 60 * 1000,
-    retry: false,
-  });
-
-  if (item.kind === "file" && kind === "image" && url.data) {
-    return <img src={url.data} alt={item.name} loading="lazy" className="h-full w-full rounded-xl object-cover" />;
-  }
-  return <ItemIcon item={item} className="size-9" />;
-}
-
-function ItemIcon({ item, className }: { item: Item; className?: string }) {
-  if (item.kind === "folder") return <Folder className={cn("text-gold", className)} />;
-  const kind = previewKind(item);
-  const Icon =
-    kind === "image" ? FileImage : kind === "pdf" ? FileText : kind === "audio" ? FileAudio : kind === "video" ? FileVideo : File;
-  return <Icon className={cn("text-muted-foreground", className)} />;
-}
 
 export function useRefreshItems() {
   const queryClient = useQueryClient();
@@ -256,7 +226,7 @@ export function ItemBrowser({
                       variant === "trash" ? "cursor-default" : "cursor-pointer",
                     )}
                   >
-                    <ItemIcon item={row.item} className="size-5 shrink-0" />
+                    <FileCover item={row.item} size="row" />
                     <span className="min-w-0">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate text-sm font-medium text-foreground">
@@ -301,9 +271,7 @@ export function ItemBrowser({
                     variant === "trash" ? "cursor-default" : "cursor-pointer",
                   )}
                 >
-                  <span className="grid h-24 place-items-center overflow-hidden rounded-xl bg-secondary">
-                    <FileThumbnail item={row.item} />
-                  </span>
+                  <FileCover item={row.item} size="card" />
                   <span className="mt-3 flex min-w-0 items-center gap-1.5 pr-8">
                     <span className="truncate text-sm font-medium text-foreground">{row.item.name}</span>
                     {meta.favorite ? (
