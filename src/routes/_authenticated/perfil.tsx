@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, ShieldCheck, ShieldOff, UserPlus, UserRound, UserMinus } from "lucide-react";
+import { Check, Loader2, ShieldCheck, ShieldOff, UserPlus, UserRound, UserMinus, Camera } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/AppShell";
+import { useProfile } from "@/components/files/controls";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -31,7 +33,22 @@ export const Route = createFileRoute("/_authenticated/perfil")({
 function ProfilePage() {
   const user = useCurrentUser();
   const queryClient = useQueryClient();
+  const profile = useProfile();
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const avatarPath = typeof user.user_metadata?.avatar_path === "string" ? user.user_metadata.avatar_path : null;
   const [personSearch, setPersonSearch] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!avatarPath || !avatarPath.startsWith(`${user.id}/profile-avatar/`)) {
+      setAvatarUrl(null);
+      return;
+    }
+    void supabase.storage.from("files").createSignedUrl(avatarPath, 3600).then(({ data, error }) => {
+      if (active) setAvatarUrl(error ? null : data?.signedUrl ?? null);
+    });
+    return () => { active = false; };
+  }, [avatarPath, user.id]);
 
   const friends = useQuery({
     queryKey: ["friendships", user.id],
@@ -109,6 +126,7 @@ function ProfilePage() {
 
   const rows = friends.data ?? [];
   const accepted = rows.filter((f) => f.friendship_status === "accepted");
+  const acceptedCountPlaceholder = `${accepted.length} amigo(s)`;
   const incoming = rows.filter((f) => f.friendship_status === "pending" && f.incoming);
   const outgoing = rows.filter((f) => f.friendship_status === "pending" && !f.incoming);
   const followedIds = new Set((followed.data ?? []).map((f) => f.user_id));
@@ -116,8 +134,30 @@ function ProfilePage() {
 
   return (
     <>
-      <PageHeader title="Perfil" description="Seus dados de conta, amizades e privacidade." />
-      <div className="flex max-w-2xl flex-col gap-4">
+      <PageHeader title="Perfil" description="Seu espaço e suas conexões no Cloud Society." />
+      <div className="flex flex-col gap-5">
+        <section className="overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="h-40 w-full bg-gradient-to-r from-rose-300 via-pink-200 to-violet-300 sm:h-56" aria-label="Capa do perfil" />
+          <div className="relative px-5 pb-5">
+            <div className="-mt-14 flex flex-wrap items-end justify-between gap-3 sm:-mt-16">
+              <Avatar className="size-28 border-4 border-card shadow-lg sm:size-36">
+                <AvatarImage src={avatarUrl ?? undefined} alt="Foto de perfil" />
+                <AvatarFallback className="bg-muted text-3xl"><UserRound className="size-12" /></AvatarFallback>
+              </Avatar>
+              <Button asChild variant="outline" className="mb-1 rounded-full">
+                <Link to="/configuracoes"><Camera className="mr-2 size-4" />Editar perfil</Link>
+              </Button>
+            </div>
+            <div className="mt-3">
+              <h2 className="text-2xl font-bold text-foreground">{profile.data?.display_name || user.user_metadata?.display_name || "Seu perfil"}</h2>
+              <p className="text-muted-foreground">@{(profile.data as any)?.username || "usuario"}</p>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2 text-sm text-muted-foreground">
+              <span className="rounded-full bg-muted px-3 py-1">Cloud Society</span>
+              <span className="rounded-full bg-muted px-3 py-1">{acceptedCountPlaceholder}</span>
+            </div>
+          </div>
+        </section>
         <section className="rounded-2xl border border-border bg-card p-5">
           <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><UserPlus className="size-5" /> Adicionar amigo e seguir</h2>
           <p className="mb-4 text-sm text-muted-foreground">Digite o nome de usuário completo para encontrar uma pessoa. Você pode adicioná-la como amiga, segui-la ou fazer as duas coisas.</p>
@@ -137,13 +177,12 @@ function ProfilePage() {
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5" /> Quem pode ver meus arquivos</h2>
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5" /> Acesso aos meus arquivos</h2>
           <p className="mb-4 text-sm text-muted-foreground">Escolha pessoa por pessoa. Somente amigos aceitos aparecem aqui. Autorizar permite visualizar e baixar os itens que você compartilhar com essa pessoa; não permite editar, mover ou excluir.</p>
           {friends.isPending ? <Loader2 className="animate-spin" /> : accepted.length === 0 ? <p className="text-sm text-muted-foreground">Você ainda não tem amigos. Adicione alguém acima para poder autorizar o acesso.</p> : accepted.map((f) => <div key={f.friend_id} className="flex flex-col gap-3 border-t border-border py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0"><p className="font-medium">{f.display_name || "Usuário"}</p><p className="text-sm text-muted-foreground">@{f.username ?? "sem_usuario"}</p></div>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant={f.file_access_enabled ? "default" : "outline"} disabled={setAccess.isPending || f.file_access_enabled} onClick={() => setAccess.mutate({ id: f.friend_id, enabled: true })}><ShieldCheck className="mr-1 size-4" /> {f.file_access_enabled ? "Autorizado" : "Permitir"}</Button>
-              <Button size="sm" variant="outline" disabled={setAccess.isPending || !f.file_access_enabled} onClick={() => setAccess.mutate({ id: f.friend_id, enabled: false })}><ShieldOff className="mr-1 size-4" /> Bloquear</Button>
+              <Button size="sm" variant={f.file_access_enabled ? "outline" : "default"} disabled={setAccess.isPending} onClick={() => setAccess.mutate({ id: f.friend_id, enabled: !f.file_access_enabled })}>{f.file_access_enabled ? <><ShieldOff className="mr-1 size-4" /> Não permitir acesso</> : <><ShieldCheck className="mr-1 size-4" /> Permitir acesso</>}</Button>
             </div>
           </div>)}
           <p className="mt-3 text-xs text-muted-foreground">A autorização não compartilha tudo automaticamente. Para liberar um arquivo ou pasta, use também a opção Compartilhar no próprio item.</p>
