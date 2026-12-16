@@ -136,11 +136,11 @@ function ProfilePage() {
     <>
       <PageHeader title="Perfil" description="Seu espaço e suas conexões no Cloud Society." />
       <div className="flex flex-col gap-5">
-        <section className="overflow-hidden rounded-2xl border border-border bg-card">
-          <div className="h-40 w-full bg-gradient-to-r from-rose-300 via-pink-200 to-violet-300 sm:h-56" aria-label="Capa do perfil" />
-          <div className="relative px-5 pb-5">
+        <section className="overflow-hidden rounded-3xl border border-[#e8d9cf] bg-[#fffdf9] shadow-sm">
+          <div className="relative h-40 w-full overflow-hidden bg-[linear-gradient(120deg,#ead9c8_0%,#d9b6a5_48%,#b98778_100%)] sm:h-56" aria-label="Capa do perfil"><div className="absolute -right-10 -top-20 size-64 rounded-full border border-white/30" /><div className="absolute -right-2 -top-12 size-48 rounded-full border border-white/25" /><div className="absolute bottom-0 left-0 h-20 w-full bg-gradient-to-t from-black/10 to-transparent" /><div className="absolute bottom-4 left-6 text-sm font-medium tracking-[0.22em] text-white/90 sm:left-8">CLOUD SOCIETY</div></div>
+          <div className="relative px-5 pb-6 sm:px-8">
             <div className="-mt-14 flex flex-wrap items-end justify-between gap-3 sm:-mt-16">
-              <Avatar className="size-28 border-4 border-card shadow-lg sm:size-36">
+              <Avatar className="size-28 border-4 border-[#fffdf9] shadow-xl sm:size-36">
                 <AvatarImage src={avatarUrl ?? undefined} alt="Foto de perfil" />
                 <AvatarFallback className="bg-muted text-3xl"><UserRound className="size-12" /></AvatarFallback>
               </Avatar>
