@@ -14,6 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      friend_file_access: {
+        Row: {
+          enabled: boolean
+          friend_id: string
+          owner_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          friend_id: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          friend_id?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       items: {
         Row: {
           created_at: string
@@ -80,6 +130,7 @@ export type Database = {
           email: string | null
           id: string
           updated_at: string
+          username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -90,6 +141,7 @@ export type Database = {
           email?: string | null
           id: string
           updated_at?: string
+          username?: string | null
         }
         Update: {
           created_at?: string
@@ -99,6 +151,7 @@ export type Database = {
           email?: string | null
           id?: string
           updated_at?: string
+          username?: string | null
         }
         Relationships: []
       }
@@ -155,6 +208,26 @@ export type Database = {
           owner_id: string
         }[]
       }
+      list_item_friend_shares: {
+        Args: { _item: string }
+        Returns: {
+          display_name: string
+          friend_id: string
+          share_id: string
+          username: string
+        }[]
+      }
+      my_friendships: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          display_name: string
+          file_access_enabled: boolean
+          friend_id: string
+          friendship_status: string
+          incoming: boolean
+          username: string
+        }[]
+      }
       my_storage_usage: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -186,7 +259,28 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      request_friend: { Args: { _username: string }; Returns: undefined }
+      respond_friend_request: {
+        Args: { _accept: boolean; _requester: string }
+        Returns: undefined
+      }
       restore_item: { Args: { _id: string }; Returns: undefined }
+      search_people: {
+        Args: { _term: string }
+        Returns: {
+          display_name: string
+          user_id: string
+          username: string
+        }[]
+      }
+      set_friend_file_access: {
+        Args: { _enabled: boolean; _friend_id: string }
+        Returns: undefined
+      }
+      share_item_with_friend: {
+        Args: { _friend_id: string; _item: string }
+        Returns: undefined
+      }
       shared_access: { Args: { _item: string }; Returns: string }
       subtree_storage_paths: { Args: { _id: string }; Returns: string[] }
       trash_item: { Args: { _id: string }; Returns: undefined }
