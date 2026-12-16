@@ -150,7 +150,7 @@ function ProfilePage() {
             </div>
             <div className="mt-3">
               <h2 className="text-2xl font-bold text-slate-900">{profile.data?.display_name || user.user_metadata?.display_name || "Seu perfil"}</h2>
-              <p className="text-slate-500">@{(profile.data as any)?.username || "usuario"}</p>
+              <p className="text-slate-500">@{(profile.data as { username?: string | null } | null)?.username || "usuario"}</p>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span className="text-sm text-muted-foreground">{acceptedCountPlaceholder}</span>
