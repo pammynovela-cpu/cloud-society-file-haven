@@ -29,12 +29,14 @@ create policy "Follows: user can unfollow as themselves"
 create or replace function public.follow_person(_username text)
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = public
-as $$
+as $
 declare
   _target uuid;
 begin
+  -- The function reads only the exact username requested and never returns
+  -- profile data; authorization is always bound to the caller's own session.
   if auth.uid() is null then
     raise exception 'Entre na sua conta.';
   end if;
