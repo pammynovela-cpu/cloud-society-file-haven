@@ -50,6 +50,13 @@
       "when": 1797418622907,
       "tag": "0006_exact_username_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797422400000,
+      "tag": "0007_follow_people",
+      "breakpoints": true
     }
   ]
 }
