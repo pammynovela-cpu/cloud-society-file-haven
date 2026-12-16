@@ -135,12 +135,12 @@ function ProfilePage() {
   return (
     <>
       <PageHeader title="Perfil" description="Seu espaço e suas conexões no Cloud Society." />
-      <div className="flex flex-col gap-5">
-        <section className="overflow-hidden rounded-3xl border border-[#e8d9cf] bg-[#fffdf9] shadow-sm">
-          <div className="relative h-40 w-full overflow-hidden bg-[linear-gradient(120deg,#ead9c8_0%,#d9b6a5_48%,#b98778_100%)] sm:h-56" aria-label="Capa do perfil"><div className="absolute -right-10 -top-20 size-64 rounded-full border border-white/30" /><div className="absolute -right-2 -top-12 size-48 rounded-full border border-white/25" /><div className="absolute bottom-0 left-0 h-20 w-full bg-gradient-to-t from-black/10 to-transparent" /><div className="absolute bottom-4 left-6 text-sm font-medium tracking-[0.22em] text-white/90 sm:left-8">CLOUD SOCIETY</div></div>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="relative h-40 w-full overflow-hidden bg-gradient-to-r from-slate-800 via-cyan-800 to-teal-600 sm:h-52" aria-label="Capa do perfil"><div className="absolute -right-12 -top-24 size-80 rounded-full border border-white/15" /><div className="absolute right-24 -top-28 size-72 rounded-full border border-white/15" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/25 to-transparent" /><span className="absolute bottom-4 left-6 text-xs font-semibold tracking-[0.24em] text-white/80">CLOUD SOCIETY</span></div>
           <div className="relative px-5 pb-6 sm:px-8">
             <div className="-mt-14 flex flex-wrap items-end justify-between gap-3 sm:-mt-16">
-              <Avatar className="size-28 border-4 border-[#fffdf9] shadow-xl sm:size-36">
+              <Avatar className="size-28 border-4 border-white shadow-xl sm:size-36">
                 <AvatarImage src={avatarUrl ?? undefined} alt="Foto de perfil" />
                 <AvatarFallback className="bg-muted text-3xl"><UserRound className="size-12" /></AvatarFallback>
               </Avatar>
@@ -149,8 +149,8 @@ function ProfilePage() {
               </Button>
             </div>
             <div className="mt-3">
-              <h2 className="text-2xl font-bold text-foreground">{profile.data?.display_name || user.user_metadata?.display_name || "Seu perfil"}</h2>
-              <p className="text-muted-foreground">@{(profile.data as any)?.username || "usuario"}</p>
+              <h2 className="text-2xl font-bold text-slate-900">{profile.data?.display_name || user.user_metadata?.display_name || "Seu perfil"}</h2>
+              <p className="text-slate-500">@{(profile.data as any)?.username || "usuario"}</p>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span className="text-sm text-muted-foreground">{acceptedCountPlaceholder}</span>
@@ -160,15 +160,15 @@ function ProfilePage() {
             </div>
           </div>
         </section>
-        <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><UserPlus className="size-5" /> Adicionar amigo e seguir</h2>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-slate-900"><UserPlus className="size-5" /> Adicionar amigo e seguir</h2>
           <p className="mb-4 text-sm text-muted-foreground">Digite o nome de usuário completo para encontrar uma pessoa. Você pode adicioná-la como amiga, segui-la ou fazer as duas coisas.</p>
           <div className="flex gap-2">
             <Input value={personSearch} onChange={(e) => setPersonSearch(e.target.value.replace(/^@/, ""))} maxLength={24} placeholder="@nome_de_usuario" />
           </div>
           {!USERNAME_PATTERN.test(personSearch.trim()) && personSearch.length > 0 ? <p className="mt-2 text-xs text-muted-foreground">Digite de 3 a 24 letras, números ou _.</p> : null}
           {person.isFetching ? <p className="mt-3 text-sm text-muted-foreground">Procurando...</p> : null}
-          {foundPerson ? <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
+          {foundPerson ? <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <span className="font-medium">@{foundPerson.username}</span>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => addFriend.mutate(foundPerson.username)} disabled={addFriend.isPending}><UserPlus className="mr-1 size-4" /> Adicionar amigo</Button>
@@ -181,7 +181,7 @@ function ProfilePage() {
         <section id="file-access" className="scroll-mt-6 rounded-2xl border border-border bg-card p-5">
           <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5" /> Acesso aos meus arquivos</h2>
           <p className="mb-4 text-sm text-muted-foreground">Escolha pessoa por pessoa. Somente amigos aceitos aparecem aqui. Autorizar permite visualizar e baixar os itens que você compartilhar com essa pessoa; não permite editar, mover ou excluir.</p>
-          {friends.isPending ? <Loader2 className="animate-spin" /> : accepted.length === 0 ? <p className="text-sm text-muted-foreground">Você ainda não tem amigos. Adicione alguém acima para poder autorizar o acesso.</p> : accepted.map((f) => <div key={f.friend_id} className="flex flex-col gap-3 border-t border-border py-3 sm:flex-row sm:items-center sm:justify-between">
+          {friends.isPending ? <Loader2 className="animate-spin" /> : accepted.length === 0 ? <p className="text-sm text-muted-foreground">Você ainda não tem amigos. Adicione alguém acima para poder autorizar o acesso.</p> : accepted.map((f) => <div key={f.friend_id} className="flex flex-col gap-3 border-t border-slate-100 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0"><p className="font-medium">{f.display_name || "Usuário"}</p><p className="text-sm text-muted-foreground">@{f.username ?? "sem_usuario"}</p></div>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant={f.file_access_enabled ? "outline" : "default"} disabled={setAccess.isPending} onClick={() => setAccess.mutate({ id: f.friend_id, enabled: !f.file_access_enabled })}>{f.file_access_enabled ? <><ShieldOff className="mr-1 size-4" /> Não permitir acesso</> : <><ShieldCheck className="mr-1 size-4" /> Permitir acesso</>}</Button>
