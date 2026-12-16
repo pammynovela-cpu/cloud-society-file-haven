@@ -91,7 +91,7 @@ export function FileCover({ item, size }: { item: Item; size: "card" | "row" }) 
             onError={() => setBroken(true)}
             className={cn(
               "absolute inset-0 size-full bg-card",
-              kind === "pdf" ? "object-cover object-top" : "object-cover",
+              "object-contain p-1",
             )}
           />
           {kind === "video" ? (
