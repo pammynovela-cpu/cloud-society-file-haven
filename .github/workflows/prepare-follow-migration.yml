@@ -1,0 +1,82 @@
+name: Prepare Cloud Society follow migration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-society-follow-migration
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build follow migration SQL bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          migration="drizzle/migrations/0007_follow_people.sql"
+          test -f "$migration"
+
+          output="cloud-society-follow-migration.sql"
+          hash="$(sha256sum "$migration" | awk '{print $1}')"
+          {
+            echo "-- Cloud Society follow migration 0007."
+            echo "-- This workflow prepares SQL only; it does not connect to or change the database."
+            echo "-- Review and run this complete file in the Cloud Society Lovable SQL Editor."
+            echo "BEGIN;"
+            cat <<'SQL'
+          DO $preflight$
+          BEGIN
+            IF to_regclass('drizzle.__drizzle_migrations') IS NULL THEN
+              RAISE EXCEPTION 'Drizzle migration journal not found; stopping without changes.';
+            END IF;
+            IF to_regclass('public.profiles') IS NULL
+               OR to_regprocedure('public.find_person_by_username(text)') IS NULL THEN
+              RAISE EXCEPTION 'Friend/profile migration 0006 is not present. Apply the earlier migrations first.';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM drizzle.__drizzle_migrations
+              WHERE created_at = 1797422400000
+            ) THEN
+              RAISE EXCEPTION 'Migration 0007 is already recorded; do not replay this bundle.';
+            END IF;
+          END
+          $preflight$;
+          SQL
+            echo
+            cat "$migration"
+            echo
+            printf "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('%s', 1797422400000);\n" "$hash"
+            cat <<'SQL'
+          DO $postflight$
+          BEGIN
+            IF to_regclass('public.follows') IS NULL
+               OR to_regprocedure('public.follow_person(text)') IS NULL
+               OR to_regprocedure('public.unfollow_person(uuid)') IS NULL
+               OR to_regprocedure('public.my_following()') IS NULL THEN
+              RAISE EXCEPTION 'Post-check failed: follow migration objects are missing.';
+            END IF;
+          END
+          $postflight$;
+          COMMIT;
+          SQL
+          } > "$output"
+
+          echo "Prepared follow migration bundle."
+          echo "Bundle size: $(wc -c < "$output") bytes."
+
+      - name: Upload follow migration SQL bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloud-society-follow-migration
+          path: cloud-society-follow-migration.sql
+          if-no-files-found: error
+          retention-days: 7
