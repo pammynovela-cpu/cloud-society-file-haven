@@ -199,6 +199,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      find_person_by_username: {
+        Args: { _username: string }
+        Returns: {
+          username: string
+        }[]
+      }
       item_ancestors: {
         Args: { _id: string }
         Returns: {
@@ -265,14 +271,6 @@ export type Database = {
         Returns: undefined
       }
       restore_item: { Args: { _id: string }; Returns: undefined }
-      search_people: {
-        Args: { _term: string }
-        Returns: {
-          display_name: string
-          user_id: string
-          username: string
-        }[]
-      }
       set_friend_file_access: {
         Args: { _enabled: boolean; _friend_id: string }
         Returns: undefined

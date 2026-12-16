@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAmigosRouteImport } from './routes/_authenticated/amigos'
 import { Route as AuthenticatedCompartilhadosRouteImport } from './routes/_authenticated/compartilhados'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedFavoritosRouteImport } from './routes/_authenticated/favoritos'
@@ -21,7 +22,6 @@ import { Route as AuthenticatedMeuEspacoRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
 import { Route as AuthenticatedRecentesRouteImport } from './routes/_authenticated/recentes'
-import { Route as AuthenticatedAmigosRouteImport } from './routes/_authenticated/amigos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,6 +41,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAmigosRoute = AuthenticatedAmigosRouteImport.update({
+  id: '/amigos',
+  path: '/amigos',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCompartilhadosRoute =
   AuthenticatedCompartilhadosRouteImport.update({
@@ -79,11 +84,6 @@ const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
   path: '/perfil',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAmigosRoute = AuthenticatedAmigosRouteImport.update({
-  id: '/amigos',
-  path: '/amigos',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedRecentesRoute = AuthenticatedRecentesRouteImport.update({
   id: '/recentes',
   path: '/recentes',
@@ -94,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/amigos': typeof AuthenticatedAmigosRoute
   '/compartilhados': typeof AuthenticatedCompartilhadosRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/favoritos': typeof AuthenticatedFavoritosRoute
@@ -102,12 +103,12 @@ export interface FileRoutesByFullPath {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/recentes': typeof AuthenticatedRecentesRoute
-  '/amigos': typeof AuthenticatedAmigosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/amigos': typeof AuthenticatedAmigosRoute
   '/compartilhados': typeof AuthenticatedCompartilhadosRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/favoritos': typeof AuthenticatedFavoritosRoute
@@ -116,7 +117,6 @@ export interface FileRoutesByTo {
   '/painel': typeof AuthenticatedPainelRoute
   '/perfil': typeof AuthenticatedPerfilRoute
   '/recentes': typeof AuthenticatedRecentesRoute
-  '/amigos': typeof AuthenticatedAmigosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,6 +124,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/amigos': typeof AuthenticatedAmigosRoute
   '/_authenticated/compartilhados': typeof AuthenticatedCompartilhadosRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRoute
   '/_authenticated/favoritos': typeof AuthenticatedFavoritosRoute
@@ -132,7 +133,6 @@ export interface FileRoutesById {
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/perfil': typeof AuthenticatedPerfilRoute
   '/_authenticated/recentes': typeof AuthenticatedRecentesRoute
-  '/_authenticated/amigos': typeof AuthenticatedAmigosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -140,6 +140,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/amigos'
     | '/compartilhados'
     | '/configuracoes'
     | '/favoritos'
@@ -148,12 +149,12 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/recentes'
-    | '/amigos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/amigos'
     | '/compartilhados'
     | '/configuracoes'
     | '/favoritos'
@@ -162,13 +163,13 @@ export interface FileRouteTypes {
     | '/painel'
     | '/perfil'
     | '/recentes'
-    | '/amigos'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/amigos'
     | '/_authenticated/compartilhados'
     | '/_authenticated/configuracoes'
     | '/_authenticated/favoritos'
@@ -215,6 +216,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/amigos': {
+      id: '/_authenticated/amigos'
+      path: '/amigos'
+      fullPath: '/amigos'
+      preLoaderRoute: typeof AuthenticatedAmigosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/compartilhados': {
       id: '/_authenticated/compartilhados'
@@ -271,18 +279,12 @@ declare module '@tanstack/react-router' {
       fullPath: '/recentes'
       preLoaderRoute: typeof AuthenticatedRecentesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    },
-    '/_authenticated/amigos': {
-      id: '/_authenticated/amigos'
-      path: '/amigos'
-      fullPath: '/amigos'
-      preLoaderRoute: typeof AuthenticatedAmigosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    },
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAmigosRoute: typeof AuthenticatedAmigosRoute
   AuthenticatedCompartilhadosRoute: typeof AuthenticatedCompartilhadosRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRoute
   AuthenticatedFavoritosRoute: typeof AuthenticatedFavoritosRoute
@@ -291,10 +293,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedPerfilRoute: typeof AuthenticatedPerfilRoute
   AuthenticatedRecentesRoute: typeof AuthenticatedRecentesRoute
-  AuthenticatedAmigosRoute: typeof AuthenticatedAmigosRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAmigosRoute: AuthenticatedAmigosRoute,
   AuthenticatedCompartilhadosRoute: AuthenticatedCompartilhadosRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRoute,
   AuthenticatedFavoritosRoute: AuthenticatedFavoritosRoute,
@@ -303,7 +305,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedPerfilRoute: AuthenticatedPerfilRoute,
   AuthenticatedRecentesRoute: AuthenticatedRecentesRoute,
-  AuthenticatedAmigosRoute: AuthenticatedAmigosRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

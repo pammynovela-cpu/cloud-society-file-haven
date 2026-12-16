@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 
-type Person = { user_id: string; username: string; display_name: string };
+type Person = { username: string };
+const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,24}$/;
 type Friendship = {
   friend_id: string;
   username: string | null;
@@ -40,9 +41,10 @@ function FriendsPage() {
   });
   const search = useQuery({
     queryKey: ["people-search", term],
-    enabled: term.trim().length >= 2,
+    // Only a complete username is looked up: the server never lists partial matches.
+    enabled: USERNAME_PATTERN.test(term.trim()),
     queryFn: async () => {
-      const { data, error } = await db.rpc("search_people", { _term: term.trim() });
+      const { data, error } = await db.rpc("find_person_by_username", { _username: term.trim() });
       if (error) throw error;
       return (data ?? []) as Person[];
     },
@@ -84,17 +86,18 @@ function FriendsPage() {
       <section className="mb-6 rounded-2xl border border-border bg-card p-5">
         <h2 className="mb-3 font-semibold">Encontrar pessoas</h2>
         <div className="flex gap-2">
-          <Input value={term} onChange={(e) => setTerm(e.target.value.replace(/^@/, ""))} placeholder="Buscar por @nome de usuário" maxLength={24} />
-          <Button type="button" variant="outline" disabled={term.trim().length < 2}><Search className="size-4" /></Button>
+          <Input value={term} onChange={(e) => setTerm(e.target.value.replace(/^@/, ""))} placeholder="Digite o @nome de usuário completo" maxLength={24} />
+          <Button type="button" variant="outline" disabled={!USERNAME_PATTERN.test(term.trim())}><Search className="size-4" /></Button>
         </div>
         {search.isFetching ? <p className="mt-3 text-sm text-muted-foreground">Buscando...</p> : null}
         {search.data?.map((person) => (
-          <div key={person.user_id} className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-border p-3">
-            <div className="min-w-0"><p className="truncate font-medium">{person.display_name || "Usuário"}</p><p className="text-sm text-muted-foreground">Nome de usuário: @{person.username}</p></div>
+          <div key={person.username} className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+            <div className="min-w-0"><p className="truncate font-medium">@{person.username}</p></div>
             <Button size="sm" onClick={() => request.mutate(person.username)} disabled={request.isPending}><UserPlus className="mr-1 size-4" /> Adicionar</Button>
           </div>
         ))}
-        {search.data?.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nenhuma pessoa encontrada.</p> : null}
+        {search.data?.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nenhuma pessoa com esse nome de usuário.</p> : null}
+        <p className="mt-3 text-xs text-muted-foreground">Por privacidade, a busca só encontra o nome de usuário exato.</p>
       </section>
 
       {incoming.length > 0 ? <section className="mb-6 rounded-2xl border border-border bg-card p-5"><h2 className="mb-3 font-semibold">Solicitações recebidas</h2>{incoming.map((f) => <div key={f.friend_id} className="flex items-center justify-between gap-3 border-t border-border py-3"><span> @{f.username}</span><div className="flex gap-2"><Button size="sm" onClick={() => respond.mutate({ id: f.friend_id, accept: true })}><Check className="mr-1 size-4" /> Aceitar</Button><Button size="sm" variant="outline" onClick={() => respond.mutate({ id: f.friend_id, accept: false })}><X className="mr-1 size-4" /> Recusar</Button></div></div>)}</section> : null}

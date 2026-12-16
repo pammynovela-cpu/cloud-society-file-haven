@@ -43,6 +43,13 @@
       "when": 1797361000000,
       "tag": "0005_revoke_friend_shares_on_no",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797418622907,
+      "tag": "0006_exact_username_lookup",
+      "breakpoints": true
     }
   ]
 }
