@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, ShieldCheck, ShieldOff, UserPlus, UserRound, UserMinus, Camera } from "lucide-react";
@@ -8,6 +8,7 @@ import { useProfile } from "@/components/files/controls";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAvatar } from "@/hooks/use-avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -34,21 +35,8 @@ function ProfilePage() {
   const user = useCurrentUser();
   const queryClient = useQueryClient();
   const profile = useProfile();
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const avatarPath = typeof user.user_metadata?.avatar_path === "string" ? user.user_metadata.avatar_path : null;
+  const avatar = useAvatar();
   const [personSearch, setPersonSearch] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    if (!avatarPath || !avatarPath.startsWith(`${user.id}/profile-avatar/`)) {
-      setAvatarUrl(null);
-      return;
-    }
-    void supabase.storage.from("files").createSignedUrl(avatarPath, 3600).then(({ data, error }) => {
-      if (active) setAvatarUrl(error ? null : data?.signedUrl ?? null);
-    });
-    return () => { active = false; };
-  }, [avatarPath, user.id]);
 
   const friends = useQuery({
     queryKey: ["friendships", user.id],
@@ -141,7 +129,7 @@ function ProfilePage() {
           <div className="relative px-5 pb-6 sm:px-8">
             <div className="-mt-14 flex flex-wrap items-end justify-between gap-3 sm:-mt-16">
               <Avatar className="size-28 border-4 border-white shadow-xl sm:size-36">
-                <AvatarImage src={avatarUrl ?? undefined} alt="Foto de perfil" />
+                <AvatarImage src={avatar.url ?? undefined} alt="Foto de perfil" className="object-cover" />
                 <AvatarFallback className="bg-muted text-3xl"><UserRound className="size-12" /></AvatarFallback>
               </Avatar>
               <Button asChild variant="outline" className="mb-1 rounded-full">
@@ -149,7 +137,7 @@ function ProfilePage() {
               </Button>
             </div>
             <div className="mt-3">
-              <h2 className="text-2xl font-bold text-slate-900">{profile.data?.display_name || user.user_metadata?.display_name || "Seu perfil"}</h2>
+              <h2 className="text-2xl font-bold text-slate-900">{profile.data?.display_name || "Seu perfil"}</h2>
               <p className="text-slate-500">@{(profile.data as { username?: string | null } | null)?.username || "usuario"}</p>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">

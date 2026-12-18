@@ -9,9 +9,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAvatar } from "@/hooks/use-avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { getUsage, updateProfile, type SortKey, type ViewMode } from "@/lib/files/api";
+import { AVATAR_ACCEPT, saveAvatar } from "@/lib/files/avatar";
 import { formatBytes } from "@/lib/files/format";
 import { storage } from "@/lib/storage";
 
@@ -37,11 +39,9 @@ function SettingsPage() {
   const [username, setUsername] = useState("");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const avatar = useAvatar();
   const usage = useQuery({ queryKey: ["usage"], queryFn: getUsage });
   const capacity = useQuery({ queryKey: ["capacity", storage.id], queryFn: () => storage.getCapacity() });
-
-  const avatarPath = typeof user.user_metadata?.avatar_path === "string" ? user.user_metadata.avatar_path : null;
 
   useEffect(() => {
     if (profile.data) {
@@ -50,18 +50,6 @@ function SettingsPage() {
       setUsername((profile.data as any).username ?? "");
     }
   }, [profile.data]);
-
-  useEffect(() => {
-    let active = true;
-    if (!avatarPath || !avatarPath.startsWith(`${user.id}/profile-avatar/`)) {
-      setAvatarUrl(null);
-      return;
-    }
-    void supabase.storage.from("files").createSignedUrl(avatarPath, 3600).then(({ data, error }) => {
-      if (active) setAvatarUrl(error ? null : data?.signedUrl ?? null);
-    });
-    return () => { active = false; };
-  }, [avatarPath, user.id]);
 
   const savePreferences = useMutation({
     mutationFn: (patch: { default_view?: ViewMode; default_sort?: SortKey }) => updateProfile(user.id, patch),
@@ -106,35 +94,11 @@ function SettingsPage() {
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível alterar."),
   });
 
-  const saveAvatar = useMutation({
-    mutationFn: async (file: File) => {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        throw new Error("Escolha uma imagem JPG, PNG ou WebP.");
-      }
-      if (file.size > 5 * 1024 * 1024) throw new Error("A foto deve ter no máximo 5 MB.");
-      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = `${user.id}/profile-avatar/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await supabase.storage.from("files").upload(path, file, {
-        contentType: file.type,
-        cacheControl: "3600",
-        upsert: false,
-      });
-      if (uploadError) throw new Error("Não foi possível enviar a foto. Tente novamente.");
-      const { error: metadataError } = await supabase.auth.updateUser({ data: { avatar_path: path } });
-      if (metadataError) {
-        await supabase.storage.from("files").remove([path]);
-        throw new Error("A foto foi enviada, mas não foi possível salvar no perfil.");
-      }
-      if (avatarPath && avatarPath.startsWith(`${user.id}/profile-avatar/`)) {
-        await supabase.storage.from("files").remove([avatarPath]);
-      }
-      return path;
-    },
-    onSuccess: async (path) => {
-      const { data, error } = await supabase.storage.from("files").createSignedUrl(path, 3600);
-      setAvatarUrl(error ? null : data.signedUrl);
-      toast.success("Foto de perfil atualizada.");
+  const saveAvatarPhoto = useMutation({
+    mutationFn: (file: File) => saveAvatar(user.id, file, avatar.path),
+    onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
+      toast.success("Foto de perfil atualizada.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível atualizar a foto."),
   });
@@ -147,26 +111,29 @@ function SettingsPage() {
           <h2 className="text-lg font-semibold text-foreground">Foto de perfil</h2>
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <Avatar className="size-20 border border-border">
-              <AvatarImage src={avatarUrl ?? undefined} alt="Sua foto de perfil" />
+              <AvatarImage src={avatar.url ?? undefined} alt="Sua foto de perfil" className="object-cover" />
               <AvatarFallback><UserRound className="size-8" /></AvatarFallback>
             </Avatar>
             <div className="flex flex-col gap-2">
               <input
                 ref={fileInput}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept={AVATAR_ACCEPT}
                 className="hidden"
                 onChange={(event) => {
                   const selected = event.target.files?.[0];
-                  if (selected) saveAvatar.mutate(selected);
+                  if (selected) saveAvatarPhoto.mutate(selected);
                   event.target.value = "";
                 }}
               />
-              <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} disabled={saveAvatar.isPending}>
-                {saveAvatar.isPending ? <Loader2 className="animate-spin" /> : <Camera />}
+              <Button type="button" variant="outline" onClick={() => fileInput.current?.click()} disabled={saveAvatarPhoto.isPending}>
+                {saveAvatarPhoto.isPending ? <Loader2 className="animate-spin" /> : <Camera />}
                 Editar foto
               </Button>
-              <p className="text-xs text-muted-foreground">JPG, PNG ou WebP. Até 5 MB. Visível somente com acesso autorizado.</p>
+              <p className="text-xs text-muted-foreground">JPG, PNG ou WebP. Até 5 MB. Só você vê esta foto.</p>
+              {avatar.isError ? (
+                <p role="alert" className="text-xs text-destructive">Não foi possível carregar sua foto agora. Recarregue a página para tentar de novo.</p>
+              ) : null}
             </div>
           </div>
         </section>

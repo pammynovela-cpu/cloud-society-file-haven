@@ -57,6 +57,13 @@
       "when": 1797422400000,
       "tag": "0007_follow_people",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797590803245,
+      "tag": "0008_profile_avatar_path",
+      "breakpoints": true
     }
   ]
 }

@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useAvatar } from "@/hooks/use-avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { getProfile, getUsage } from "@/lib/files/api";
+import { clearAvatars } from "@/lib/files/avatar";
 import { clearCovers } from "@/lib/files/covers";
 import { formatBytes } from "@/lib/files/format";
 
@@ -49,6 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [term, setTerm] = useState("");
   const profile = useQuery({ queryKey: ["profile", user.id], queryFn: () => getProfile(user.id) });
+  const avatar = useAvatar();
   const displayName = profile.data?.display_name || user.email;
   const initial = (displayName.trim()[0] ?? "?").toUpperCase();
   function handleSearch(event: FormEvent) {
@@ -60,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     await queryClient.cancelQueries();
     queryClient.clear();
     clearCovers();
+    clearAvatars();
     await supabase.auth.signOut();
     void navigate({ to: "/auth", replace: true });
   }
@@ -69,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-sm sm:px-6">
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}><SheetTrigger asChild><Button variant="ghost" size="icon" className="shrink-0 lg:hidden" aria-label="Abrir menu"><Menu /></Button></SheetTrigger><SheetContent side="left" className="flex w-72 flex-col gap-8 bg-sidebar px-4 py-6"><SheetTitle className="px-2"><Logo /></SheetTitle><SheetDescription className="sr-only">Menu de navegação</SheetDescription><NavLinks onNavigate={() => setMenuOpen(false)} /></SheetContent></Sheet>
         <form onSubmit={handleSearch} role="search" className="relative min-w-0 flex-1 sm:max-w-md"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input type="search" value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Buscar por nome" aria-label="Buscar arquivos e pastas por nome" maxLength={200} className="h-10 rounded-full border-border bg-card pl-9" /></form>
-        <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Abrir menu da conta" className="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-gold bg-gold-soft text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">{initial}</button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-60"><DropdownMenuLabel className="truncate font-normal"><span className="block truncate font-medium text-foreground">{displayName}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></DropdownMenuLabel><DropdownMenuSeparator /><DropdownMenuItem asChild><Link to="/perfil"><UserRound /> Perfil</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/configuracoes"><Settings /> Configurações</Link></DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void handleSignOut()}><LogOut /> Sair</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+        <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label="Abrir menu da conta" className="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border border-gold bg-gold-soft text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">{avatar.url ? <img src={avatar.url} alt="" className="size-full object-cover" /> : initial}</button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-60"><DropdownMenuLabel className="truncate font-normal"><span className="block truncate font-medium text-foreground">{displayName}</span><span className="block truncate text-xs text-muted-foreground">{user.email}</span></DropdownMenuLabel><DropdownMenuSeparator /><DropdownMenuItem asChild><Link to="/perfil"><UserRound /> Perfil</Link></DropdownMenuItem><DropdownMenuItem asChild><Link to="/configuracoes"><Settings /> Configurações</Link></DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void handleSignOut()}><LogOut /> Sair</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
     </div>

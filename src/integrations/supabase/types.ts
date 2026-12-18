@@ -123,6 +123,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_path: string | null
           created_at: string
           default_sort: string
           default_view: string
@@ -134,6 +135,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar_path?: string | null
           created_at?: string
           default_sort?: string
           default_view?: string
@@ -144,6 +146,7 @@ export type Database = {
           username?: string | null
         }
         Update: {
+          avatar_path?: string | null
           created_at?: string
           default_sort?: string
           default_view?: string

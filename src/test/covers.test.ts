@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { coverKind, coverSource } from "@/lib/files/covers";
 
 const file = (name: string, mime: string | null, size = 1000, path: string | null = "u/f") => ({
-  kind: "file", name, mime_type: mime, size_bytes: size, storage_path: path,
+  owner_id: "u", kind: "file", name, mime_type: mime, size_bytes: size, storage_path: path,
 });
 
 describe("file covers", () => {
