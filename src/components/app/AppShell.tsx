@@ -13,7 +13,7 @@ import { useAvatar } from "@/hooks/use-avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { getProfile, getUsage } from "@/lib/files/api";
-import { clearAvatars } from "@/lib/files/avatar";
+import { clearProfileMedia } from "@/lib/files/profile-media";
 import { clearCovers } from "@/lib/files/covers";
 import { formatBytes } from "@/lib/files/format";
 
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     await queryClient.cancelQueries();
     queryClient.clear();
     clearCovers();
-    clearAvatars();
+    clearProfileMedia();
     await supabase.auth.signOut();
     void navigate({ to: "/auth", replace: true });
   }

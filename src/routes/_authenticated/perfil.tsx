@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, ShieldCheck, ShieldOff, UserPlus, UserRound, UserMinus, Camera } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/AppShell";
+import { BannerEditor } from "@/components/app/BannerEditor";
 import { useProfile } from "@/components/files/controls";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAvatar } from "@/hooks/use-avatar";
+import { useAvatar, useBanner } from "@/hooks/use-avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,6 +37,8 @@ function ProfilePage() {
   const queryClient = useQueryClient();
   const profile = useProfile();
   const avatar = useAvatar();
+  const banner = useBanner();
+  const [bannerOpen, setBannerOpen] = useState(false);
   const [personSearch, setPersonSearch] = useState("");
 
   const friends = useQuery({
@@ -122,10 +125,11 @@ function ProfilePage() {
 
   return (
     <>
+      <BannerEditor open={bannerOpen} onOpenChange={setBannerOpen} currentPath={banner.path} />
       <PageHeader title="Perfil" description="Seu espaço e suas conexões no Cloud Society." />
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="relative h-40 w-full overflow-hidden bg-gradient-to-r from-slate-800 via-cyan-800 to-teal-600 sm:h-52" aria-label="Capa do perfil"><div className="absolute -right-12 -top-24 size-80 rounded-full border border-white/15" /><div className="absolute right-24 -top-28 size-72 rounded-full border border-white/15" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/25 to-transparent" /><span className="absolute bottom-4 left-6 text-xs font-semibold tracking-[0.24em] text-white/80">CLOUD SOCIETY</span></div>
+          <div className="relative h-40 w-full overflow-hidden bg-gradient-to-r from-slate-800 via-cyan-800 to-teal-600 sm:h-52" aria-label="Capa do perfil"><div className="absolute -right-12 -top-24 size-80 rounded-full border border-white/15" /><div className="absolute right-24 -top-28 size-72 rounded-full border border-white/15" /><div className="absolute inset-0 bg-gradient-to-t from-slate-950/25 to-transparent" />{banner.url ? <img src={banner.url} alt="Capa do perfil" className="absolute inset-0 size-full object-cover" /> : <span className="absolute bottom-4 left-6 text-xs font-semibold tracking-[0.24em] text-white/80">CLOUD SOCIETY</span>}{banner.isError ? <span role="alert" className="absolute bottom-4 left-6 rounded-full bg-black/45 px-3 py-1 text-xs text-white">Não foi possível carregar a capa agora.</span> : null}<button type="button" onClick={() => setBannerOpen(true)} className="absolute right-3 top-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-black/40 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm transition-colors hover:bg-black/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"><Camera className="size-3.5" />Editar banner</button></div>
           <div className="relative px-5 pb-6 sm:px-8">
             <div className="-mt-14 flex flex-wrap items-end justify-between gap-3 sm:-mt-16">
               <Avatar className="size-28 border-4 border-white shadow-xl sm:size-36">

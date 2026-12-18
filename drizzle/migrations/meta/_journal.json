@@ -64,6 +64,13 @@
       "when": 1797590803245,
       "tag": "0008_profile_avatar_path",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797591025416,
+      "tag": "0009_profile_banner_path",
+      "breakpoints": true
     }
   ]
 }

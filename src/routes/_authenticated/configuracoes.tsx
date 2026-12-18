@@ -13,7 +13,7 @@ import { useAvatar } from "@/hooks/use-avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { supabase } from "@/integrations/supabase/client";
 import { getUsage, updateProfile, type SortKey, type ViewMode } from "@/lib/files/api";
-import { AVATAR_ACCEPT, saveAvatar } from "@/lib/files/avatar";
+import { PROFILE_IMAGE_ACCEPT, saveProfileMedia } from "@/lib/files/profile-media";
 import { formatBytes } from "@/lib/files/format";
 import { storage } from "@/lib/storage";
 
@@ -95,7 +95,7 @@ function SettingsPage() {
   });
 
   const saveAvatarPhoto = useMutation({
-    mutationFn: (file: File) => saveAvatar(user.id, file, avatar.path),
+    mutationFn: (file: File) => saveProfileMedia("avatar", user.id, file, avatar.path),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
       toast.success("Foto de perfil atualizada.");
@@ -118,7 +118,7 @@ function SettingsPage() {
               <input
                 ref={fileInput}
                 type="file"
-                accept={AVATAR_ACCEPT}
+                accept={PROFILE_IMAGE_ACCEPT}
                 className="hidden"
                 onChange={(event) => {
                   const selected = event.target.files?.[0];
